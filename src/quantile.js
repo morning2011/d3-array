@@ -6,6 +6,7 @@ import quickselect from "./quickselect.js";
 import number, {numbers} from "./number.js";
 import {ascendingDefined} from "./sort.js";
 import greatest from "./greatest.js";
+import interpolate from "./interpolate.js";
 
 export default function quantile(values, p, valueof) {
   values = Float64Array.from(numbers(values, valueof));
@@ -17,7 +18,7 @@ export default function quantile(values, p, valueof) {
       i0 = Math.floor(i),
       value0 = max(quickselect(values, i0).subarray(0, i0 + 1)),
       value1 = min(values.subarray(i0 + 1));
-  return value0 + (value1 - value0) * (i - i0);
+  return interpolate(value0, value1, i - i0);
 }
 
 export function quantileSorted(values, p, valueof = number) {
@@ -29,7 +30,7 @@ export function quantileSorted(values, p, valueof = number) {
       i0 = Math.floor(i),
       value0 = +valueof(values[i0], i0, values),
       value1 = +valueof(values[i0 + 1], i0 + 1, values);
-  return value0 + (value1 - value0) * (i - i0);
+  return interpolate(value0, value1, i - i0);
 }
 
 export function quantileIndex(values, p, valueof = number) {
