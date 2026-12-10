@@ -34,14 +34,29 @@ export function quantileSorted(values, p, valueof = number) {
 
 export function quantileIndex(values, p, valueof = number) {
   if (isNaN(p = +p)) return;
-  numbers = Float64Array.from(values, (_, i) => number(valueof(values[i], i, values)));
+  // Traverse values exactly once. numbers stays aligned with the original
+  // positions (a NaN entry marks a missing or non-numeric observation), while
+  // count is the number of valid observations; ranks are computed over those
+  // valid observations only, so missing items never shift them. The accessor
+  // still receives the observation's original position, and values itself is
+  // never sorted or modified.
+  const numbers = [];
+  const index = [];
+  let position = -1;
+  let count = 0;
+  for (const value of values) {
+    ++position;
+    const numberValue = number(valueof(value, position, values));
+    numbers.push(numberValue);
+    index.push(position);
+    if (numberValue >= numberValue) ++count;
+  }
+  if (!count) return -1;
   if (p <= 0) return minIndex(numbers);
   if (p >= 1) return maxIndex(numbers);
-  var numbers,
-      index = Uint32Array.from(values, (_, i) => i),
-      j = numbers.length - 1,
-      i = Math.floor(j * p);
-  quickselect(index, i, 0, j, (i, j) => ascendingDefined(numbers[i], numbers[j]));
-  i = greatest(index.subarray(0, i + 1), (i) => numbers[i]);
-  return i >= 0 ? i : -1;
+  const j = numbers.length - 1;
+  const k = Math.floor((count - 1) * p);
+  quickselect(index, k, 0, j, (i, j) => ascendingDefined(numbers[i], numbers[j]));
+  const anchor = greatest(index.slice(0, k + 1), (i) => numbers[i]);
+  return anchor >= 0 ? anchor : -1;
 }
